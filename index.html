@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>案件管理ツール</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+/* ============================================================  TOKENS  ============================================================ */
+:root{
+  --bg:#F6F4EF;--surface:#FFFFFF;--surface2:#FAF9F6;--panel:#F0EDE6;
+  --border:#E5E0D8;--border2:#D8D2C8;
+  --accent:#C8BA9A;--accent-dark:#A8997A;--accent-light:#F5F1E8;
+  --text:#333333;--text2:#666666;--muted:#999999;
+  --danger:#C0736A;--danger-light:#FBF0EF;
+  --success:#7A9E8A;--success-light:#EFF5F1;
+  --today-line:#C0736A;
+  --shadow-xs:0 1px 2px rgba(0,0,0,.04);
+  --shadow-sm:0 1px 4px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 16px rgba(0,0,0,.07),0 1px 4px rgba(0,0,0,.04);
+  --shadow-lg:0 12px 32px rgba(0,0,0,.10),0 4px 8px rgba(0,0,0,.04);
+  --rx:4px;--rxs:6px;--r:8px;--rl:12px;
+  --cw:30px;--rh:40px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);font-size:13px;min-height:100vh;-webkit-font-smoothing:antialiased}
+
+/* ============================================================  HEADER  ============================================================ */
+.hdr{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  height:50px;padding:0 20px;position:sticky;top:0;z-index:200;
+  box-shadow:var(--shadow-xs);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.hdr-l{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.hdr-r{display:flex;align-items:center;gap:0;flex-shrink:0}
+
+.logo{display:flex;align-items:center;gap:8px;font-family:'Inter',sans-serif;font-weight:600;font-size:13px;color:var(--text);letter-spacing:.02em;white-space:nowrap}
+.logo-m{width:24px;height:24px;background:var(--accent);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px}
+
+/* ヘッダータブ */
+.htabs{display:flex;align-items:flex-end;height:50px}
+.htab{
+  padding:0 13px;height:100%;display:flex;align-items:center;
+  font-size:12px;font-weight:400;color:var(--muted);
+  background:transparent;border:none;border-bottom:2px solid transparent;
+  cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all .15s;white-space:nowrap;
+}
+.htab:hover{color:var(--text2)}
+.htab.active{color:var(--text);border-bottom-color:var(--accent-dark);font-weight:500}
+
+.hdiv{width:1px;height:22px;background:var(--border);margin:0 10px}
+
+/* ============================================================  PROJECT SWITCHER  ============================================================ */
+.psw{position:relative}
+.psw-btn{
+  display:flex;align-items:center;gap:6px;padding:5px 10px;
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--rxs);
+  cursor:pointer;font-size:12px;font-weight:500;color:var(--text2);
+  font-family:'Noto Sans JP',sans-serif;transition:all .15s;max-width:190px;
+}
+.psw-btn:hover{border-color:var(--accent);color:var(--text)}
+.pname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdd{display:none;position:absolute;top:calc(100% + 6px);left:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow-lg);min-width:250px;z-index:500;padding:6px}
+.pdd.open{display:block}
+.ddi{padding:8px 10px;border-radius:var(--rxs);cursor:pointer;font-size:12px;color:var(--text2);transition:all .1s;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ddi:hover{background:var(--panel);color:var(--text)}
+.ddi.active{background:var(--accent-light);color:var(--text);font-weight:500}
+.sdot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.dsep{border-top:1px solid var(--border);margin:4px 0}
+
+/* ============================================================  BUTTONS  ============================================================ */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:var(--rxs);font-size:12px;font-weight:500;cursor:pointer;border:none;transition:all .15s;font-family:'Noto Sans JP',sans-serif;white-space:nowrap;line-height:1}
+.btn-p{background:var(--accent);color:var(--text)}.btn-p:hover{background:var(--accent-dark);color:#fff}
+.btn-g{background:transparent;color:var(--text2);border:1px solid var(--border2)}.btn-g:hover{background:var(--panel);border-color:var(--accent)}
+.btn-m{background:var(--panel);color:var(--text2);border:1px solid var(--border)}.btn-m:hover{background:var(--border)}
+.btn-sv{background:var(--text);color:#fff;padding:6px 14px}.btn-sv:hover{background:#111}
+.btn-ds{background:transparent;color:var(--danger);border:1px solid transparent;padding:3px 7px;font-size:11px}.btn-ds:hover{background:var(--danger-light)}
+.bico{width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:var(--rxs);background:transparent;color:var(--text2);border:1px solid var(--border);cursor:pointer;font-size:12px;transition:all .15s}.bico:hover{background:var(--panel)}
+
+/* ============================================================  LAYOUT  ============================================================ */
+.main{max-width:1200px;margin:0 auto;padding:18px 20px}
+.tab-panel{display:none}.tab-panel.active{display:block}
+
+/* ============================================================  CARDS  ============================================================ */
+.card{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);box-shadow:var(--shadow-sm)}
+.ch{display:flex;align-items:center;justify-content:space-between;padding:11px 15px;border-bottom:1px solid var(--border)}
+.ct{font-size:12px;font-weight:600;color:var(--text2);letter-spacing:.04em}
+.cb{padding:15px}
+
+/* ============================================================  FORMS  ============================================================ */
+.fl{display:block;font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.06em;margin-bottom:4px;text-transform:uppercase}
+.fi,.fs,.fta{width:100%;height:36px;padding:0 10px;border:1px solid var(--border);border-radius:var(--rxs);font-size:12.5px;color:var(--text);background:var(--surface2);font-family:'Noto Sans JP',sans-serif;outline:none;transition:border-color .15s,box-shadow .15s}
+.fi:focus,.fs:focus,.fta:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(200,186,154,.18);background:var(--surface)}
+.fta{height:auto;min-height:76px;padding:8px 10px;resize:vertical;line-height:1.65}
+.fg{display:flex;flex-direction:column}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:11px}
+
+/* ============================================================  OVERVIEW  ============================================================ */
+.ovg{display:grid;grid-template-columns:1fr 310px;gap:14px}
+.ovl,.ovr{display:flex;flex-direction:column;gap:14px}
+
+.mgrid{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.mcell{padding:11px 13px;border-right:1px solid var(--border);background:var(--surface)}.mcell:last-child{border-right:none}
+.mlb{font-size:9.5px;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.mv{font-family:'Inter',sans-serif;font-size:16px;font-weight:500;color:var(--text)}
+.mpr{color:var(--success)}.mls{color:var(--danger)}
+.mrt{font-size:10px;color:var(--muted);margin-top:2px}
+.miw{position:relative}.miw::before{content:'¥';position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:11px;font-family:'Inter',sans-serif}
+.miw .fi{padding-left:20px;font-family:'Inter',sans-serif}
+
+.sbadge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:500}
+.s0{background:var(--panel);color:var(--text2)}.s1{background:#EFF5F1;color:#5A8A6A}.s2{background:#FDF7EC;color:#A07830}.s3{background:#F5F0FB;color:#7860A8}.s4{background:#EFF5F1;color:#3A7A5A}.s5{background:var(--danger-light);color:var(--danger)}
+
+.ptk{width:100%;height:5px;background:var(--panel);border-radius:99px;overflow:hidden;flex:1}
+.pfl{height:100%;border-radius:99px;background:var(--accent);transition:width .4s}
+.ppc{font-size:11px;font-weight:500;color:var(--text2);width:34px;text-align:right;font-family:'Inter',sans-serif}
+
+.ttag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:600}
+.tw{background:#EEF2FD;color:#5A70B8}.td{background:#EDF7F2;color:#4A8A68}.tm{background:#FDF5EE;color:#A07038}
+
+/* ============================================================  HEARING  ============================================================ */
+.hbadge{display:inline-flex;align-items:center;gap:7px;padding:5px 14px;border-radius:99px;font-size:12px;font-weight:600;background:var(--accent-light);color:var(--accent-dark);margin-bottom:14px}
+
+/* ============================================================  GANTT  ============================================================ */
+.gcard{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);box-shadow:var(--shadow-sm);overflow:hidden;margin-bottom:14px}
+.gch{display:flex;align-items:center;justify-content:space-between;padding:10px 15px;border-bottom:1px solid var(--border)}
+.gvt{display:flex;background:var(--panel);border:1px solid var(--border);border-radius:var(--rxs);padding:2px;gap:2px}
+.vtb{padding:3px 9px;border-radius:4px;font-size:11px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--muted);font-family:'Noto Sans JP',sans-serif;transition:all .15s}
+.vtb.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-xs)}
+.gnav{display:flex;align-items:center;gap:5px}
+
+.gwrap{display:flex;overflow:hidden}
+.gleft{flex-shrink:0;width:610px;border-right:2px solid var(--border);overflow:hidden}
+.gright{flex:1;overflow-x:auto;overflow-y:hidden;position:relative}
+.gright::-webkit-scrollbar{height:4px}.gright::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+
+/* 列: check | no | name | sub | assignee | start | end | del */
+.gcols{display:grid;grid-template-columns:26px 28px minmax(0,1.8fr) minmax(0,.9fr) 78px 82px 82px 26px;align-items:center}
+.glh{padding:0 5px;height:30px;border-bottom:1px solid var(--border);background:var(--panel)}
+.gth{font-size:9px;font-weight:600;color:var(--muted);letter-spacing:.05em;padding:0 2px;user-select:none;text-transform:uppercase;overflow:hidden;white-space:nowrap}
+
+.gbody{overflow-y:auto;max-height:370px}
+.gbody::-webkit-scrollbar{width:3px}.gbody::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+
+.grow{padding:0 5px;height:var(--rh);border-bottom:1px solid var(--border);transition:background .1s}
+.grow:hover{background:var(--accent-light)}
+.grow.done{opacity:.45}.grow.done .tnm{text-decoration:line-through;color:var(--muted)}
+
+.gc{padding:0 2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tno{font-size:9.5px;color:var(--muted);font-family:'Inter',sans-serif;font-weight:500}
+.tnm{font-size:11.5px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stxt{font-size:10px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.stxt.emp{color:var(--muted);font-style:italic}
+.tni,.sti{width:100%;border:1px solid var(--accent);border-radius:3px;padding:2px 5px;font-family:'Noto Sans JP',sans-serif;background:#fff;outline:none}
+.tni{font-size:11px}.sti{font-size:10px}
+.abadge{display:inline-flex;align-items:center;padding:2px 5px;border-radius:99px;font-size:9.5px;font-weight:500;color:#fff;max-width:100%;overflow:hidden}
+.di,.asel{width:100%;border:1px solid var(--border);border-radius:3px;padding:2px 4px;font-size:10px;color:var(--text2);font-family:'Noto Sans JP',sans-serif;background:var(--surface2);outline:none}
+.di:focus,.asel:focus{border-color:var(--accent)}
+.cb2{width:13px;height:13px;accent-color:var(--accent-dark);cursor:pointer}
+
+/* Gantt header */
+.gdh{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--border);z-index:10;user-select:none}
+.gmrow{display:flex;border-bottom:1px solid var(--border)}
+.gmc{font-size:9.5px;font-weight:600;color:var(--text2);padding:3px 6px;border-right:1px solid var(--border);text-align:center;white-space:nowrap;overflow:hidden}
+.gdrow{display:flex}
+.gdc{width:var(--cw);flex-shrink:0;height:16px;display:flex;align-items:center;justify-content:center;font-size:8.5px;color:var(--muted);border-right:1px solid var(--border);font-family:'Inter',sans-serif}
+.gdc.we{background:rgba(192,115,106,.05);color:#C8827A}
+.gdc.toh{background:rgba(192,115,106,.1);color:var(--today-line);font-weight:600}
+
+.gra{position:relative}
+.gcrow{display:flex;height:var(--rh);border-bottom:1px solid var(--border);position:relative}
+.gcrow:hover{background:var(--accent-light)}
+.gcc{width:var(--cw);flex-shrink:0;height:100%;border-right:1px solid rgba(229,224,216,.45);position:relative}
+.gcc.we{background:rgba(192,115,106,.025)}.gcc.toc{background:rgba(192,115,106,.05)}
+
+.gbar{position:absolute;height:21px;top:50%;transform:translateY(-50%);border-radius:5px;cursor:grab;z-index:5;transition:box-shadow .15s;display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none;min-width:4px}
+.gbar:hover{box-shadow:0 3px 9px rgba(0,0,0,.15)}.gbar.dragging{cursor:grabbing;opacity:.8;box-shadow:0 5px 16px rgba(0,0,0,.2)}.gbar.done-bar{opacity:.32}
+.gbl{font-size:9px;font-weight:500;color:rgba(255,255,255,.95);padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.15)}
+.gbh{position:absolute;width:6px;top:0;bottom:0;cursor:ew-resize;z-index:6}
+.gbh.l{left:0;border-radius:5px 0 0 5px}.gbh.r{right:0;border-radius:0 5px 5px 0}
+
+.todayln{position:absolute;top:0;bottom:0;width:1.5px;background:var(--today-line);z-index:8;pointer-events:none}
+.todayln::before{content:'今日';position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-size:8px;font-weight:700;color:var(--today-line);white-space:nowrap;background:#fff;padding:1px 3px;border-radius:3px;border:1px solid var(--today-line)}
+
+.atr{display:flex;align-items:center;gap:5px;padding:7px 10px;background:var(--panel);border-top:1px solid var(--border)}
+.ati{padding:5px 8px;border:1px solid var(--border);border-radius:var(--rxs);font-size:12px;font-family:'Noto Sans JP',sans-serif;background:var(--surface);color:var(--text);outline:none;height:30px}
+.ati:focus{border-color:var(--accent)}.ati.f1{flex:1}
+
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:13px}
+.mitem{display:flex;align-items:center;gap:6px;padding:6px 9px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--rxs)}
+.ml{display:flex;flex-direction:column;gap:5px;margin-bottom:7px}
+.rb{font-size:9px;font-weight:600;padding:2px 7px;border-radius:99px;background:var(--panel);border:1px solid var(--border);color:var(--text2)}
+.rchips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+.rchip{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:99px;background:var(--surface2);border:1px solid var(--border);font-size:11px;font-weight:500;color:var(--text2)}
+.rcrm{cursor:pointer;color:var(--muted);font-size:12px;line-height:1;margin-left:2px}.rcrm:hover{color:var(--danger)}
+.cdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* ============================================================  MTG  ============================================================ */
+.mtgl{display:flex;flex-direction:column;gap:9px}
+.mtgi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow-xs);overflow:hidden}
+.mtgh{display:flex;align-items:center;gap:9px;padding:9px 13px;cursor:pointer;user-select:none;transition:background .1s}.mtgh:hover{background:var(--accent-light)}
+.mtgd{font-size:10px;font-weight:600;color:var(--muted);font-family:'Inter',sans-serif;white-space:nowrap}
+.mtgt{font-size:12.5px;font-weight:500;color:var(--text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtgp{font-size:10px;color:var(--muted);white-space:nowrap}
+.mtgic{font-size:9px;color:var(--muted);transition:transform .2s;flex-shrink:0}.mtgic.open{transform:rotate(180deg)}
+.mtgb{display:none;padding:13px 15px;border-top:1px solid var(--border);background:var(--surface2)}.mtgb.open{display:block}
+.mst{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px}
+.mct{font-size:12px;color:var(--text2);line-height:1.72;white-space:pre-wrap;word-break:break-all}
+.mti{display:flex;align-items:baseline;gap:5px;font-size:12px;color:var(--text2);padding:2px 0}.mti::before{content:'□';color:var(--accent-dark);font-size:10px;flex-shrink:0}
+.mtidl{font-size:10px;color:var(--muted);margin-left:3px}
+
+.mted{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:15px;box-shadow:var(--shadow-md);margin-bottom:13px}
+.mtet{font-size:13px;font-weight:600;margin-bottom:13px;color:var(--text)}
+
+/* ============================================================  MODALS  ============================================================ */
+.mo{display:none;position:fixed;inset:0;background:rgba(51,51,51,.25);z-index:600;align-items:center;justify-content:center;backdrop-filter:blur(2px)}.mo.open{display:flex}
+.md{background:var(--surface);border-radius:var(--rl);box-shadow:var(--shadow-lg);padding:20px 22px;width:380px;max-width:95vw;animation:mIn .18s ease}
+@keyframes mIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.mdt{font-size:13px;font-weight:600;margin-bottom:15px;color:var(--text)}
+.mdf{margin-bottom:11px}
+.mdl{display:block;font-size:9.5px;font-weight:600;color:var(--muted);margin-bottom:4px;letter-spacing:.06em;text-transform:uppercase}
+.mdi,.mds,.mdta{width:100%;height:36px;padding:0 10px;border:1px solid var(--border);border-radius:var(--rxs);font-size:12.5px;font-family:'Noto Sans JP',sans-serif;color:var(--text);background:var(--surface2);outline:none}
+.mdi:focus,.mds:focus,.mdta:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(200,186,154,.18)}
+.mdta{height:auto;padding:8px 10px;resize:vertical;min-height:65px}
+.mda{display:flex;gap:6px;justify-content:flex-end;margin-top:14px}
+
+/* ============================================================  MISC  ============================================================ */
+.toast{position:fixed;bottom:16px;right:16px;background:var(--text);color:#fff;padding:8px 13px;border-radius:var(--r);font-size:11.5px;font-weight:500;box-shadow:var(--shadow-lg);z-index:999;display:none;animation:tIn .18s ease}
+@keyframes tIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.exov{position:fixed;inset:0;background:rgba(51,51,51,.35);z-index:700;display:none;align-items:center;justify-content:center}.exov.open{display:flex}
+.exsp{background:#fff;border-radius:var(--rl);padding:22px 36px;text-align:center;box-shadow:var(--shadow-lg);font-size:13px;color:var(--text2)}
+.sl{font-size:11.5px;font-weight:600;color:var(--text2);letter-spacing:.04em}
+.div{border:none;border-top:1px solid var(--border);margin:10px 0}
+.es{font-size:11.5px;color:var(--muted);text-align:center;padding:20px 0}
+
+@media(max-width:960px){.ovg{grid-template-columns:1fr}.mrow{grid-template-columns:1fr}.gleft{width:400px}.g4{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.g2,.g3{grid-template-columns:1fr}.gleft{width:300px}.htab{padding:0 8px;font-size:11px}}
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header class="hdr" id="appHeader">
+  <div class="hdr-l">
+    <div class="logo"><div class="logo-m">✦</div><span>案件管理</span></div>
+    <div class="psw" id="pswitch">
+      <button class="psw-btn" onclick="togglePD()">
+        <span class="pname" id="hpname">—</span>
+        <span style="font-size:8px;color:var(--muted)">▼</span>
+      </button>
+      <div class="pdd" id="pdd"></div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <nav class="htabs" id="htabs">
+      <button class="htab active" data-tab="overview"  onclick="switchTab('overview',this)">案件概要</button>
+      <button class="htab"        data-tab="hearing"   onclick="switchTab('hearing',this)">ヒアリング</button>
+      <button class="htab"        data-tab="schedule"  onclick="switchTab('schedule',this)">スケジュール</button>
+      <button class="htab"        data-tab="minutes"   onclick="switchTab('minutes',this)">MTG議事録</button>
+    </nav>
+    <div class="hdiv"></div>
+    <button class="btn btn-sv" onclick="captureTab()">📷 保存</button>
+  </div>
+</header>
+
+<!-- ===== MAIN ===== -->
+<div class="main">
+
+<!-- ============================================================  TAB: 案件概要  ============================================================ -->
+<div class="tab-panel active" id="tab-overview">
+  <div class="ovg">
+    <div class="ovl">
+
+      <div class="card">
+        <div class="ch">
+          <span class="ct">基本情報</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span id="tbadge" class="ttag tw">Webサイト制作</span>
+            <select class="fs" id="projStatus" style="width:auto;height:27px;font-size:11px" onchange="opc()">
+              <option value="0">未着手</option><option value="1">進行中</option>
+              <option value="2">確認待ち</option><option value="3">修正中</option>
+              <option value="4">完了</option><option value="5">保留</option>
+            </select>
+          </div>
+        </div>
+        <div class="cb" style="display:flex;flex-direction:column;gap:11px">
+          <div class="fg"><label class="fl">案件名</label><input class="fi" id="projName" type="text" placeholder="例：〇〇様 Webサイトリニューアル" oninput="opc()"></div>
+          <div class="g3">
+            <div class="fg"><label class="fl">クライアント</label><input class="fi" id="projClient" type="text" oninput="opc()"></div>
+            <div class="fg"><label class="fl">担当者</label><input class="fi" id="projPm" type="text" oninput="opc()"></div>
+            <div class="fg"><label class="fl">案件種別</label>
+              <select class="fs" id="projType" onchange="onTypeChange()">
+                <option value="web">Webサイト制作</option>
+                <option value="dev">開発</option>
+                <option value="mkt">マーケティング支援</option>
+              </select>
+            </div>
+          </div>
+          <div class="g4">
+            <div class="fg"><label class="fl">制作開始日</label><input class="fi" id="projStart" type="date" onchange="opc()"></div>
+            <div class="fg"><label class="fl">納期</label><input class="fi" id="projEnd" type="date" onchange="opc()"></div>
+            <div class="fg"><label class="fl">制作期間</label><div id="projDays" style="height:36px;display:flex;align-items:center;padding:0 10px;background:var(--panel);border:1px solid var(--border);border-radius:var(--rxs);font-family:'Inter',sans-serif;font-size:12px;font-weight:500;color:var(--text2)">—</div></div>
+            <div class="fg"><label class="fl">残り日数</label><div id="projRemain" style="height:36px;display:flex;align-items:center;padding:0 10px;background:var(--accent-light);border:1px solid var(--border);border-radius:var(--rxs);font-family:'Inter',sans-serif;font-size:12px;font-weight:600;color:var(--accent-dark)">—</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><span class="ct">金額</span></div>
+        <div class="cb" style="display:flex;flex-direction:column;gap:11px">
+          <div class="g3">
+            <div class="fg"><label class="fl">見積金額（税抜）</label><div class="miw"><input class="fi" id="projEst" type="number" placeholder="500000" oninput="calcM()"></div></div>
+            <div class="fg"><label class="fl">原価</label><div class="miw"><input class="fi" id="projCost" type="number" placeholder="200000" oninput="calcM()"></div></div>
+            <div class="fg"><label class="fl">外注費</label><div class="miw"><input class="fi" id="projOut" type="number" placeholder="0" oninput="calcM()"></div></div>
+          </div>
+          <div class="mgrid">
+            <div class="mcell"><div class="mlb">見積金額</div><div class="mv" id="dEst">¥ —</div></div>
+            <div class="mcell"><div class="mlb">原価合計</div><div class="mv" id="dCost">¥ —</div></div>
+            <div class="mcell"><div class="mlb">粗利 / 粗利率</div><div class="mv mpr" id="dProfit">¥ —</div><div class="mrt" id="dRate">—</div></div>
+          </div>
+          <div class="g2">
+            <div class="fg"><label class="fl">請求ステータス</label>
+              <select class="fs" id="projBilling" onchange="opc()">
+                <option value="">—</option><option>未請求</option><option>請求済み</option><option>一部請求</option><option>入金済み</option><option>未回収</option>
+              </select>
+            </div>
+            <div class="fg"><label class="fl">支払い状況</label>
+              <select class="fs" id="projPayment" onchange="opc()">
+                <option value="">—</option><option>未入金</option><option>一部入金</option><option>入金完了</option><option>過払い</option>
+              </select>
+            </div>
+          </div>
+          <div class="fg"><label class="fl">金額備考（請求条件・値引き理由・原価内訳など）</label><textarea class="fta" id="projMoneyM" rows="3" placeholder="例：初回50%前払い、残金は納品後30日&#10;外注費内訳：ライター¥50,000 / 撮影¥30,000" oninput="opc()" style="min-height:70px"></textarea></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><span class="ct">備考・メモ</span></div>
+        <div class="cb"><textarea class="fta" id="projMemo" rows="4" placeholder="特記事項、注意点、内部メモなど..." oninput="opc()" style="min-height:85px"></textarea></div>
+      </div>
+
+    </div><!-- /ovl -->
+    <div class="ovr">
+
+      <div class="card">
+        <div class="ch"><span class="ct">進捗</span></div>
+        <div class="cb" style="display:flex;flex-direction:column;gap:9px">
+          <div style="display:flex;align-items:center;gap:7px">
+            <span style="font-size:11px;color:var(--text2);width:36px">全体</span>
+            <div class="ptk"><div class="pfl" id="pfAll" style="width:0%"></div></div>
+            <span class="ppc" id="ppAll">0%</span>
+          </div>
+          <div class="div" style="margin:2px 0"></div>
+          <div id="tsum" class="es" style="padding:8px 0">工程を追加してください</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><span class="ct">スケジュール</span></div>
+        <div class="cb" style="display:flex;flex-direction:column;gap:7px">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 9px;background:var(--panel);border-radius:var(--rxs)"><span style="font-size:11px;color:var(--text2)">制作開始</span><span style="font-size:11.5px;font-weight:500;font-family:'Inter'" id="sStart">—</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 9px;background:var(--panel);border-radius:var(--rxs)"><span style="font-size:11px;color:var(--text2)">納期</span><span style="font-size:11.5px;font-weight:500;font-family:'Inter'" id="sEnd">—</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 9px;background:var(--accent-light);border-radius:var(--rxs)"><span style="font-size:11px;color:var(--text2)">残り日数</span><span style="font-size:12px;font-weight:600;font-family:'Inter';color:var(--accent-dark)" id="sRem">—</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><span class="ct">担当メンバー</span></div>
+        <div class="cb" style="display:flex;flex-direction:column;gap:6px" id="ovMembers"></div>
+      </div>
+
+    </div><!-- /ovr -->
+  </div>
+</div>
+
+<!-- ============================================================  TAB: ヒアリング  ============================================================ -->
+<div class="tab-panel" id="tab-hearing">
+  <div id="hearingContent"></div>
+</div>
+
+<!-- ============================================================  TAB: スケジュール  ============================================================ -->
+<div class="tab-panel" id="tab-schedule">
+
+  <div class="mrow">
+    <div class="card">
+      <div class="ch"><span class="ct">担当者マスター</span><button class="btn btn-p" style="font-size:11px;padding:3px 9px" onclick="openMM()">＋</button></div>
+      <div class="cb" style="padding-top:9px;padding-bottom:9px"><div class="ml" id="memberList"></div></div>
+    </div>
+    <div class="card">
+      <div class="ch"><span class="ct">役割マスター</span><button class="btn btn-p" style="font-size:11px;padding:3px 9px" onclick="openRM()">＋</button></div>
+      <div class="cb" style="padding-top:9px;padding-bottom:9px"><div class="rchips" id="roleChips"></div></div>
+    </div>
+  </div>
+
+  <div class="gcard" id="ganttCard">
+    <div class="gch">
+      <span class="sl">ガントチャート</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="gnav">
+          <button class="bico" onclick="scrollG(-7)">◀</button>
+          <button class="btn btn-m" style="font-size:11px;padding:2px 8px;height:24px" onclick="gotoToday()">今日</button>
+          <button class="bico" onclick="scrollG(7)">▶</button>
+        </div>
+        <div class="gvt">
+          <button class="vtb active" id="btnW" onclick="setV('week')">週</button>
+          <button class="vtb" id="btnM" onclick="setV('month')">月</button>
+        </div>
+        <span id="grange" style="font-size:9.5px;color:var(--muted)"></span>
+      </div>
+    </div>
+    <div class="gwrap" id="gwrap">
+      <div class="gleft" id="gleft">
+        <div class="glh gcols">
+          <div class="gth" style="text-align:center">✓</div>
+          <div class="gth">#</div>
+          <div class="gth">工程名</div>
+          <div class="gth">サブ</div>
+          <div class="gth">担当</div>
+          <div class="gth">開始</div>
+          <div class="gth">終了</div>
+          <div class="gth"></div>
+        </div>
+        <div class="gbody" id="gbody"></div>
+      </div>
+      <div class="gright" id="gright">
+        <div class="gdh" id="gdh"></div>
+        <div class="gra" id="gra"><div class="todayln" id="todayln" style="display:none"></div></div>
+      </div>
+    </div>
+    <div class="atr">
+      <input class="ati f1" id="ntn" type="text" placeholder="工程名を入力して追加..." onkeydown="if(event.key==='Enter')addT()">
+      <input class="ati" id="nts" type="text" placeholder="サブタスク" style="width:110px">
+      <select class="ati" id="nta" style="width:85px"></select>
+      <input class="ati" id="ntsd" type="date" style="width:115px">
+      <input class="ati" id="nted" type="date" style="width:115px">
+      <button class="btn btn-p" onclick="addT()">＋ 追加</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================================================  TAB: MTG議事録  ============================================================ -->
+<div class="tab-panel" id="tab-minutes">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:13px">
+    <span class="sl">MTG議事録</span>
+    <button class="btn btn-p" onclick="openMtgEd()">＋ 新規MTG追加</button>
+  </div>
+  <div class="mted" id="mtged" style="display:none">
+    <div class="mtet" id="mtet">MTGを記録する</div>
+    <div class="g2" style="margin-bottom:11px">
+      <div class="fg"><label class="fl">MTG日</label><input class="fi" type="date" id="mDate"></div>
+      <div class="fg"><label class="fl">タイトル</label><input class="fi" type="text" id="mTitle" placeholder="定例MTG #01 など"></div>
+    </div>
+    <div class="fg" style="margin-bottom:11px"><label class="fl">参加者</label><input class="fi" type="text" id="mPart" placeholder="田中、佐藤、〇〇クライアント担当"></div>
+    <div class="fg" style="margin-bottom:11px"><label class="fl">議事録本文</label><textarea class="fta" id="mBody" rows="5" placeholder="議題・話し合った内容..." style="min-height:90px"></textarea></div>
+    <div class="fg" style="margin-bottom:11px"><label class="fl">決定事項</label><textarea class="fta" id="mDec" rows="3" placeholder="今回決まったことを箇条書きで..." style="min-height:65px"></textarea></div>
+    <div class="fg" style="margin-bottom:11px"><label class="fl">ToDo / ネクストアクション</label><textarea class="fta" id="mTodo" rows="3" placeholder="例：ワイヤーを金曜までに共有（田中）" style="min-height:65px"></textarea></div>
+    <div class="g2" style="margin-bottom:11px">
+      <div class="fg"><label class="fl">担当者</label><input class="fi" type="text" id="mAsn" placeholder="田中、藤原"></div>
+      <div class="fg"><label class="fl">期限</label><input class="fi" type="date" id="mDl"></div>
+    </div>
+    <div style="display:flex;gap:6px;justify-content:flex-end">
+      <button class="btn btn-g" onclick="closeMtgEd()">キャンセル</button>
+      <button class="btn btn-p" onclick="saveMtg()">保存</button>
+    </div>
+  </div>
+  <div class="mtgl" id="mtgl"><div class="es">まだ議事録がありません。「＋ 新規MTG追加」から記録してください。</div></div>
+</div>
+
+</div><!-- /main -->
+
+<!-- ===== MODALS ===== -->
+<div class="mo" id="npModal">
+  <div class="md">
+    <div class="mdt">新規案件を作成</div>
+    <div class="mdf"><label class="mdl">案件名</label><input class="mdi" id="npN" type="text" placeholder="〇〇様 Webサイト制作"></div>
+    <div class="mdf"><label class="mdl">クライアント</label><input class="mdi" id="npC" type="text"></div>
+    <div class="mdf"><label class="mdl">案件種別</label>
+      <select class="mds" id="npT">
+        <option value="web">Webサイト制作</option><option value="dev">開発</option><option value="mkt">マーケティング支援</option>
+      </select>
+    </div>
+    <div class="mda"><button class="btn btn-g" onclick="closeNPM()">キャンセル</button><button class="btn btn-p" onclick="createProj()">作成</button></div>
+  </div>
+</div>
+
+<div class="mo" id="mmModal">
+  <div class="md">
+    <div class="mdt" id="mmT">担当者を追加</div>
+    <div class="mdf"><label class="mdl">名前</label><input class="mdi" id="mName" type="text" placeholder="田中"></div>
+    <div class="mdf"><label class="mdl">役割</label><select class="mds" id="mRole"></select></div>
+    <div class="mdf"><label class="mdl">表示色</label><input class="mdi" id="mColor" type="color" style="height:36px;padding:3px"></div>
+    <div class="mda"><button class="btn btn-g" onclick="closeMM()">キャンセル</button><button class="btn btn-p" onclick="saveMember()">保存</button></div>
+  </div>
+</div>
+
+<div class="mo" id="rmModal">
+  <div class="md">
+    <div class="mdt">役割を追加</div>
+    <div class="mdf"><label class="mdl">役割名</label><input class="mdi" id="rName" type="text" placeholder="デザイナー"></div>
+    <div class="mdf"><label class="mdl">表示色</label><input class="mdi" id="rColor" type="color" style="height:36px;padding:3px"></div>
+    <div class="mda"><button class="btn btn-g" onclick="document.getElementById('rmModal').classList.remove('open')">キャンセル</button><button class="btn btn-p" onclick="saveRole()">保存</button></div>
+  </div>
+</div>
+
+<div class="exov" id="exov"><div class="exsp">📷 画像を生成しています...</div></div>
+<div class="toast" id="toast"></div>
+
+<!-- ===== SCRIPT ===== -->
+<script>
+/* ---- STATE ---- */
+const S={pid:null,projs:[],go:-7,cw:30,vm:'week',vd:42};
+let eMid=null,eMtgId=null,activeTab='overview';
+
+/* ---- UTILS ---- */
+const uid=()=>Math.random().toString(36).slice(2,10);
+const pd=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const fd=d=>{if(!d)return'';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const fdJP=s=>{if(!s)return'—';const d=pd(s);return`${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;};
+const db=(a,b)=>Math.round((b-a)/86400000);
+const fm=n=>isNaN(n)||n===''||n==null?'—':'¥ '+Number(n).toLocaleString();
+const cp=()=>S.projs.find(p=>p.id===S.pid);
+const gm=(proj,id)=>proj.members.find(m=>m.id===id);
+const gr=(proj,id)=>proj.roles.find(r=>r.id===id);
+const gmc=(proj,mid)=>{const m=gm(proj,mid);return m?m.color:'#B8A888';};
+const toast=(msg,t=2000)=>{const el=document.getElementById('toast');el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',t);};
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* ---- TYPE CONFIG ---- */
+const TL={web:'Webサイト制作',dev:'開発',mkt:'マーケティング支援'};
+const TC={web:'tw',dev:'td',mkt:'tm'};
+const DT={
+  web:['ヒアリング','サイトマップ','ワイヤーフレーム','デザイン','コーディング','STG確認','修正対応','公開'],
+  dev:['ヒアリング','要件定義','仕様整理','設計','実装','テスト','修正対応','リリース'],
+  mkt:['ヒアリング','現状分析','施策設計','クリエイティブ作成','運用開始','レポート','改善提案','改善実行'],
+};
+
+/* ---- DEFAULT PROJECT ---- */
+function mkProj(type='web',name='',client=''){
+  const today=new Date();
+  const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
+  const s=add(today,-14);
+  const roles=[
+    {id:uid(),name:'ディレクター',color:'#A09080'},
+    {id:uid(),name:'デザイナー',color:'#8A9F8A'},
+    {id:uid(),name:'コーダー',color:'#8A8FA0'},
+    {id:uid(),name:'クライアント',color:'#A08A90'},
+  ];
+  const members=[
+    {id:uid(),name:'藤原',roleId:roles[0].id,color:'#A09080'},
+    {id:uid(),name:'田中',roleId:roles[1].id,color:'#8A9F8A'},
+    {id:uid(),name:'クライアント',roleId:roles[3].id,color:'#A08A90'},
+  ];
+  const tns=DT[type]||DT.web;
+  const dp=Math.floor(80/tns.length);
+  const tasks=tns.map((n,i)=>({id:uid(),name:n,subTask:'',memberId:members[Math.min(i%2,members.length-1)].id,startDate:fd(add(s,i*dp)),endDate:fd(add(s,(i+1)*dp-1)),completed:i<2}));
+  return{id:uid(),name:name||(TL[type]+'案件'),client:client||'',pm:'',type,startDate:fd(s),endDate:fd(add(today,66)),status:'1',estimate:'',cost:'',outsource:'',billing:'',payment:'',memo:'',moneyMemo:'',roles,members,tasks,minutes:[],hearing:{}};
+}
+
+/* ---- INIT ---- */
+window.onload=()=>{
+  loadSt();
+  if(!S.projs.length){
+    const p=mkProj('web','WebサイトリニューアルA社','〇〇株式会社');
+    p.pm='藤原';p.estimate=550000;p.cost=150000;p.outsource=80000;
+    p.status='1';p.billing='請求済み';p.payment='一部入金';
+    p.memo='定例MTGは毎週火曜14:00〜';
+    p.moneyMemo='初回50%前払い、残金は納品後30日以内\n外注費：ライター¥50,000 / 写真撮影¥30,000';
+    p.minutes=[{id:uid(),date:fd(new Date()),title:'キックオフMTG',participants:'藤原、田中、〇〇様',body:'サイト方向性ヒアリング。競合3社確認。',decision:'サイトマップを2週間以内に提出。カラーはネイビー系で進める。',todo:'サイトマップ作成（田中）\n競合調査レポート（藤原）',assignee:'田中、藤原',deadline:fd(new Date(Date.now()+14*86400000)),open:true}];
+    S.projs.push(p);S.pid=p.id;
+  }
+  render();
+};
+
+function saveSt(){localStorage.setItem('pm_v4',JSON.stringify({pid:S.pid,projs:S.projs}));}
+function loadSt(){const r=localStorage.getItem('pm_v4');if(r){try{const d=JSON.parse(r);S.projs=d.projs||[];S.pid=d.pid||null;}catch(e){}}}
+
+/* ---- TABS ---- */
+function switchTab(t,btn){
+  activeTab=t;
+  document.querySelectorAll('.tab-panel').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.htab').forEach(e=>e.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  if(btn)btn.classList.add('active');
+  else{const b=document.querySelector(`.htab[data-tab="${t}"]`);if(b)b.classList.add('active');}
+  if(t==='schedule')setTimeout(()=>renderG(cp()),30);
+  if(t==='minutes')renderMtgs(cp());
+  if(t==='hearing')renderHearing(cp());
+}
+
+/* ---- PROJECT DROPDOWN ---- */
+const togglePD=()=>document.getElementById('pdd').classList.toggle('open');
+document.addEventListener('click',e=>{if(!document.getElementById('pswitch').contains(e.target))document.getElementById('pdd').classList.remove('open');});
+
+function renderPD(){
+  const sc=['#999','#7A9E8A','#C8A050','#9878C8','#5A8A6A','#C0736A'];
+  document.getElementById('pdd').innerHTML=S.projs.map(p=>`
+    <div class="ddi ${p.id===S.pid?'active':''}" onclick="switchP('${p.id}')">
+      <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0">
+        <div class="sdot" style="background:${sc[p.status||0]}"></div>
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.name||'無名案件'}</span>
+      </div>
+      <span class="ttag ${TC[p.type||'web']}" style="font-size:9px;padding:1px 5px">${TL[p.type||'web']}</span>
+      ${S.projs.length>1?`<span onclick="delProj('${p.id}',event)" style="color:var(--muted);font-size:13px;flex-shrink:0">×</span>`:''}
+    </div>`).join('')+`<div class="dsep"></div><div class="ddi" onclick="openNPM()">＋ 新規案件を作成</div>`;
+}
+
+function switchP(id){S.pid=id;document.getElementById('pdd').classList.remove('open');render();}
+function delProj(id,e){
+  e.stopPropagation();if(!confirm('この案件を削除しますか？'))return;
+  S.projs=S.projs.filter(p=>p.id!==id);
+  if(S.pid===id)S.pid=S.projs[0]?.id||null;render();
+}
+function openNPM(){document.getElementById('pdd').classList.remove('open');['npN','npC'].forEach(i=>document.getElementById(i).value='');document.getElementById('npT').value='web';document.getElementById('npModal').classList.add('open');}
+function closeNPM(){document.getElementById('npModal').classList.remove('open');}
+function createProj(){
+  const name=document.getElementById('npN').value.trim();
+  const client=document.getElementById('npC').value.trim();
+  const type=document.getElementById('npT').value;
+  const p=mkProj(type,name,client);
+  S.projs.push(p);S.pid=p.id;closeNPM();render();toast('案件を作成しました');
+}
+
+/* ---- RENDER ---- */
+function render(){
+  renderPD();const proj=cp();if(!proj)return;
+  if(!proj.hearing)proj.hearing={};
+  if(!proj.minutes)proj.minutes=[];
+  if(!proj.moneyMemo)proj.moneyMemo='';
+  proj.tasks.forEach(t=>{if(t.subTask===undefined)t.subTask='';});
+  document.getElementById('hpname').textContent=proj.name||'—';
+  renderOV(proj);renderMasters(proj);renderATDrop(proj);
+  if(activeTab==='schedule')renderG(proj);
+  if(activeTab==='hearing')renderHearing(proj);
+  if(activeTab==='minutes')renderMtgs(proj);
+}
+
+/* ---- OVERVIEW ---- */
+function renderOV(proj){
+  document.getElementById('projName').value=proj.name||'';
+  document.getElementById('projClient').value=proj.client||'';
+  document.getElementById('projPm').value=proj.pm||'';
+  document.getElementById('projType').value=proj.type||'web';
+  document.getElementById('projStart').value=proj.startDate||'';
+  document.getElementById('projEnd').value=proj.endDate||'';
+  document.getElementById('projStatus').value=proj.status||'0';
+  document.getElementById('projMemo').value=proj.memo||'';
+  document.getElementById('projMoneyM').value=proj.moneyMemo||'';
+  document.getElementById('projEst').value=proj.estimate||'';
+  document.getElementById('projCost').value=proj.cost||'';
+  document.getElementById('projOut').value=proj.outsource||'';
+  document.getElementById('projBilling').value=proj.billing||'';
+  document.getElementById('projPayment').value=proj.payment||'';
+  updTB(proj.type||'web');calcM();updSched(proj);updProg(proj);renderOVMembers(proj);
+}
+
+function updTB(type){const el=document.getElementById('tbadge');el.textContent=TL[type]||'—';el.className='ttag '+TC[type];}
+
+function opc(){
+  const proj=cp();if(!proj)return;
+  proj.name=document.getElementById('projName').value;
+  proj.client=document.getElementById('projClient').value;
+  proj.pm=document.getElementById('projPm').value;
+  proj.startDate=document.getElementById('projStart').value;
+  proj.endDate=document.getElementById('projEnd').value;
+  proj.status=document.getElementById('projStatus').value;
+  proj.memo=document.getElementById('projMemo').value;
+  proj.moneyMemo=document.getElementById('projMoneyM').value;
+  proj.billing=document.getElementById('projBilling').value;
+  proj.payment=document.getElementById('projPayment').value;
+  document.getElementById('hpname').textContent=proj.name||'—';
+  updSched(proj);renderPD();
+}
+
+function onTypeChange(){
+  const proj=cp();if(!proj)return;
+  proj.type=document.getElementById('projType').value;
+  updTB(proj.type);
+  if(activeTab==='hearing')renderHearing(proj);
+}
+
+function calcM(){
+  const proj=cp();if(!proj)return;
+  const e=parseFloat(document.getElementById('projEst').value)||0;
+  const c=parseFloat(document.getElementById('projCost').value)||0;
+  const o=parseFloat(document.getElementById('projOut').value)||0;
+  proj.estimate=e;proj.cost=c;proj.outsource=o;
+  const tc=c+o,pr=e-tc,rt=e>0?(pr/e*100).toFixed(1):null;
+  document.getElementById('dEst').textContent=fm(e||null);
+  document.getElementById('dCost').textContent=fm(tc||null);
+  const dp=document.getElementById('dProfit');dp.textContent=fm(pr||null);dp.className='mv '+(pr>=0?'mpr':'mls');
+  document.getElementById('dRate').textContent=rt!==null?`粗利率 ${rt}%`:'—';
+}
+
+function updSched(proj){
+  document.getElementById('sStart').textContent=fdJP(proj.startDate);
+  document.getElementById('sEnd').textContent=fdJP(proj.endDate);
+  if(proj.startDate&&proj.endDate){
+    const dur=db(pd(proj.startDate),pd(proj.endDate));
+    document.getElementById('projDays').textContent=dur+' 日間';
+    const today=new Date();today.setHours(0,0,0,0);
+    const rem=db(today,pd(proj.endDate));
+    const rt=rem>=0?rem+' 日':'超過 '+Math.abs(rem)+' 日';
+    const cl=rem<0?'var(--danger)':rem<7?'#A07830':'var(--accent-dark)';
+    ['projRemain','sRem'].forEach(id=>{const e=document.getElementById(id);if(e){e.textContent=rt;e.style.color=cl;}});
+  }else{
+    ['projDays','projRemain','sRem'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent='—';});
+  }
+}
+
+function updProg(proj){
+  const total=proj.tasks.length,done=proj.tasks.filter(t=>t.completed).length;
+  const pct=total===0?0:Math.round(done/total*100);
+  document.getElementById('pfAll').style.width=pct+'%';
+  document.getElementById('ppAll').textContent=pct+'%';
+  const box=document.getElementById('tsum');
+  const next=proj.tasks.find(t=>!t.completed);
+  box.innerHTML=total===0?'<span style="color:var(--muted);font-size:11px">工程を追加してください</span>':
+    `${next?`<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 9px;background:var(--accent-light);border-radius:var(--rxs);margin-bottom:7px"><span style="font-size:10.5px;color:var(--text2)">次の工程</span><span style="font-size:11.5px;font-weight:500">${next.name}</span></div>`:''}
+     <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)"><span>完了 ${done}件</span><span>残り ${total-done}件</span><span>全 ${total}件</span></div>`;
+}
+
+function renderOVMembers(proj){
+  const el=document.getElementById('ovMembers');
+  el.innerHTML=proj.members.length===0?'<div class="es" style="padding:8px 0">メンバーがいません</div>':
+    proj.members.map(m=>{const r=gr(proj,m.roleId);return`<div style="display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--rxs)"><div style="width:8px;height:8px;border-radius:50%;background:${m.color};flex-shrink:0"></div><span style="font-size:11.5px;font-weight:500;flex:1">${m.name}</span><span class="rb">${r?.name||'—'}</span></div>`;}).join('');
+}
+
+/* ---- HEARING ---- */
+function renderHearing(proj){
+  const type=proj.type||'web';const h=proj.hearing||{};
+  const inp=(id,pl)=>`<input class="fi" id="${id}" type="text" placeholder="${pl||''}" value="${(h[id]||'').replace(/"/g,'&quot;')}" oninput="ohc()">`;
+  const ta=(id,pl,rows)=>`<textarea class="fta" id="${id}" rows="${rows||3}" placeholder="${pl||''}" oninput="ohc()" style="min-height:${(rows||3)*22}px">${h[id]||''}</textarea>`;
+  const sl=(id,opts)=>{const o=[`<option value="">— 選択 —</option>`,...opts.map(v=>`<option${(h[id]||'')===v?' selected':''}>${v}</option>`)];return`<select class="fs" id="${id}" onchange="ohc()">${o.join('')}</select>`;};
+
+  const ico=type==='web'?'🌐':type==='dev'?'💻':'📣';
+  const common=`
+    <div class="card" style="margin-bottom:13px">
+      <div class="ch"><span class="ct">共通項目</span></div>
+      <div class="cb" style="display:flex;flex-direction:column;gap:11px">
+        <div class="g2">
+          <div class="fg"><label class="fl">目的</label>${ta('h_purpose','このプロジェクトの目的・背景')}</div>
+          <div class="fg"><label class="fl">ターゲット</label>${ta('h_target','メインターゲット / ペルソナ')}</div>
+        </div>
+        <div class="g2">
+          <div class="fg"><label class="fl">競合</label>${inp('h_competitor','競合サービス・サイト名')}</div>
+          <div class="fg"><label class="fl">公開 / 実施希望日</label>${inp('h_launch','例：2025年10月末')}</div>
+        </div>
+        <div class="fg"><label class="fl">備考</label>${ta('h_cmemo','その他共有事項',2)}</div>
+      </div>
+    </div>`;
+
+  let spec='';
+  if(type==='web'){
+    spec=`<div class="g2" style="gap:13px">
+      <div class="card"><div class="ch"><span class="ct">サイト要件</span></div><div class="cb" style="display:flex;flex-direction:column;gap:10px">
+        <div class="fg"><label class="fl">サイトの目的</label>${ta('hw_purpose','CV獲得 / ブランディング / 採用など')}</div>
+        <div class="fg"><label class="fl">必要ページ</label>${ta('hw_pages','TOP / 会社概要 / サービス / お問い合わせ など')}</div>
+        <div class="fg"><label class="fl">参考サイト</label>${inp('hw_ref','URL やイメージ')}</div>
+      </div></div>
+      <div class="card"><div class="ch"><span class="ct">デザイン・素材</span></div><div class="cb" style="display:flex;flex-direction:column;gap:10px">
+        <div class="fg"><label class="fl">デザイン要望</label>${ta('hw_design','トーン・雰囲気・カラー・NGなど')}</div>
+        <div class="fg"><label class="fl">素材の有無</label>${sl('hw_assets',['写真・ロゴあり','一部あり','なし（すべて制作）','未定'])}</div>
+        <div class="fg"><label class="fl">CMS / 技術</label>${sl('hw_cms',['WordPress','Shopify','HTML/CSS静的','Next.js','その他','未定'])}</div>
+        <div class="fg"><label class="fl">SP対応</label>${sl('hw_sp',['レスポンシブ対応必須','PCのみ','別URLでSP版'])}</div>
+      </div></div>
+    </div>`;
+  }else if(type==='dev'){
+    spec=`<div class="g2" style="gap:13px">
+      <div class="card"><div class="ch"><span class="ct">開発要件</span></div><div class="cb" style="display:flex;flex-direction:column;gap:10px">
+        <div class="fg"><label class="fl">開発の目的</label>${ta('hd_purpose','システム化したい業務・解決課題')}</div>
+        <div class="fg"><label class="fl">必要機能</label>${ta('hd_func','ログイン / CRUD / 検索 / 通知など')}</div>
+        <div class="fg"><label class="fl">対象ユーザー</label>${inp('hd_users','社内10名 / 一般ユーザーなど')}</div>
+        <div class="fg"><label class="fl">対応環境</label>${inp('hd_env','Web / iOS / Android / デスクトップなど')}</div>
+      </div></div>
+      <div class="card"><div class="ch"><span class="ct">インフラ・テスト</span></div><div class="cb" style="display:flex;flex-direction:column;gap:10px">
+        <div class="fg"><label class="fl">サーバー / ドメイン</label>${inp('hd_server','AWS / GCP / クライアント保有など')}</div>
+        <div class="fg"><label class="fl">テスト要件</label>${ta('hd_test','単体 / 結合 / UAT など',2)}</div>
+        <div class="fg"><label class="fl">参考サービス</label>${inp('hd_ref','近い機能を持つサービス・URL')}</div>
+      </div></div>
+    </div>`;
+  }else{
+    spec=`<div class="g2" style="gap:13px">
+      <div class="card"><div class="ch"><span class="ct">支援内容</span></div><div class="cb" style="display:flex;flex-direction:column;gap:10px">
+        <div class="fg"><label class="fl">支援目的</label>${ta('hm_purpose','認知拡大 / CVR改善 / 売上向上など')}</div>
+        <div class="fg"><label class="fl">対象商材 / サービス</label>${inp('hm_product','商材名・価格帯・特徴')}</div>
+        <div class="fg"><label class="fl">媒体</label>${inp('hm_media','Instagram / SEO / TikTok / Google広告など')}</div>
+        <div class="fg"><label class="fl">KPI</label>${inp('hm_kpi','例：月間問い合わせ20件 / フォロワー5000人')}</div>
+      </div></div>
+      <div class="card"><div class="ch"><span class="ct">予算・クリエイティブ</span></div><div class="cb" style="display:flex;flex-direction:column;gap:10px">
+        <div class="fg"><label class="fl">月予算</label>${inp('hm_budget','例：広告費 ¥300,000 / 月')}</div>
+        <div class="fg"><label class="fl">クリエイティブ有無</label>${sl('hm_creative',['クライアント提供あり','弊社で制作','一部あり','未定'])}</div>
+        <div class="fg"><label class="fl">レポート頻度</label>${sl('hm_report',['月次','隔週','週次','都度'])}</div>
+      </div></div>
+    </div>`;
+  }
+
+  document.getElementById('hearingContent').innerHTML=
+    `<div class="hbadge">${ico} ${TL[type]} のヒアリングシート</div>`+common+spec;
+}
+
+function ohc(){
+  const proj=cp();if(!proj)return;if(!proj.hearing)proj.hearing={};
+  document.querySelectorAll('#hearingContent [id^="h"]').forEach(el=>{proj.hearing[el.id]=el.value;});
+}
+
+/* ---- GANTT ---- */
+function setV(m){
+  S.vm=m;document.getElementById('btnW').classList.toggle('active',m==='week');document.getElementById('btnM').classList.toggle('active',m==='month');
+  S.cw=m==='week'?30:20;S.vd=m==='week'?42:90;
+  document.documentElement.style.setProperty('--cw',S.cw+'px');renderG(cp());
+}
+function scrollG(d){S.go+=d;renderG(cp());}
+function gotoToday(){S.go=-7;renderG(cp());}
+
+function renderG(proj){
+  if(!proj)return;
+  const today=new Date();today.setHours(0,0,0,0);
+  const sd=new Date(today);sd.setDate(sd.getDate()+S.go);
+  const days=S.vd;
+  const ed=(()=>{const e=new Date(sd);e.setDate(e.getDate()+days-1);return fd(e).replace(/-/g,'/');})();
+  document.getElementById('grange').textContent=fd(sd).replace(/-/g,'/')+' 〜 '+ed;
+  const dates=[];for(let i=0;i<days;i++){const d=new Date(sd);d.setDate(d.getDate()+i);dates.push(d);}
+  renderGH(dates,today);
+  const lb=document.getElementById('gbody'),ra=document.getElementById('gra'),tl=document.getElementById('todayln');
+  lb.innerHTML='';ra.innerHTML='';ra.appendChild(tl);
+  proj.tasks.forEach((task,idx)=>{
+    const mem=gm(proj,task.memberId),col=gmc(proj,task.memberId);
+    const row=document.createElement('div');
+    row.className='grow gcols'+(task.completed?' done':'');row.dataset.tid=task.id;
+    row.innerHTML=`
+      <div class="gc" style="text-align:center"><input type="checkbox" class="cb2" ${task.completed?'checked':''} onchange="togT('${task.id}',this.checked)"></div>
+      <div class="gc tno">${idx+1}</div>
+      <div class="gc" ondblclick="editTN(this,'${task.id}')"><span class="tnm" id="tn-${task.id}" title="${esc(task.name)}">${task.name}</span></div>
+      <div class="gc" ondblclick="editST(this,'${task.id}')"><span class="stxt ${task.subTask?'':'emp'}" title="${esc(task.subTask||'')}">${task.subTask||'—'}</span></div>
+      <div class="gc"><div class="abadge" style="background:${col}">${mem?.name||'—'}</div></div>
+      <div class="gc"><input type="date" class="di" value="${task.startDate||''}" onchange="updTD('${task.id}','startDate',this.value)"></div>
+      <div class="gc"><input type="date" class="di" value="${task.endDate||''}" onchange="updTD('${task.id}','endDate',this.value)"></div>
+      <div class="gc" style="text-align:center"><button class="btn btn-ds" onclick="delT('${task.id}')">×</button></div>`;
+    lb.appendChild(row);
+    const cr=document.createElement('div');cr.className='gcrow';cr.dataset.tid=task.id;
+    dates.forEach(d=>{const c=document.createElement('div');const dw=d.getDay();c.className='gcc'+(dw===0||dw===6?' we':'')+(d.getTime()===today.getTime()?' toc':'');cr.appendChild(c);});
+    const bar=mkBar(task,proj,sd);if(bar)cr.appendChild(bar);
+    ra.appendChild(cr);
+  });
+  const off=db(sd,today);
+  if(off>=0&&off<days){tl.style.display='block';tl.style.left=(off*S.cw+S.cw/2)+'px';}else tl.style.display='none';
+  syncSc();
+}
+
+function renderGH(dates,today){
+  const h=document.getElementById('gdh');h.innerHTML='';
+  const mr=document.createElement('div');mr.className='gmrow';
+  let pm=-1,ms=0;
+  dates.forEach((d,i)=>{
+    if(d.getMonth()!==pm){
+      if(pm!==-1){const sp=i-ms;const c=document.createElement('div');c.className='gmc';c.style.cssText=`width:${sp*S.cw}px;min-width:${sp*S.cw}px`;c.textContent=(dates[ms].getMonth()+1)+'月';mr.appendChild(c);}
+      pm=d.getMonth();ms=i;
+    }
+  });
+  const sp2=dates.length-ms;const lc=document.createElement('div');lc.className='gmc';lc.style.cssText=`width:${sp2*S.cw}px;min-width:${sp2*S.cw}px`;lc.textContent=(dates[ms].getMonth()+1)+'月';mr.appendChild(lc);h.appendChild(mr);
+  const dr=document.createElement('div');dr.className='gdrow';
+  dates.forEach(d=>{const dc=document.createElement('div');const dw=d.getDay();dc.className='gdc'+(dw===0||dw===6?' we':'')+(d.getTime()===today.getTime()?' toh':'');dc.textContent=d.getDate();dr.appendChild(dc);});
+  h.appendChild(dr);
+}
+
+function mkBar(task,proj,sd){
+  if(!task.startDate||!task.endDate)return null;
+  const ts=pd(task.startDate),te=pd(task.endDate);if(!ts||!te)return null;
+  const os=db(sd,ts),dur=db(ts,te)+1;
+  const bar=document.createElement('div');
+  bar.className='gbar'+(task.completed?' done-bar':'');
+  bar.style.left=(os*S.cw)+'px';bar.style.width=Math.max(4,dur*S.cw-2)+'px';
+  bar.style.background=gmc(proj,task.memberId);
+  const lh=document.createElement('div');lh.className='gbh l';bar.appendChild(lh);
+  const lb=document.createElement('div');lb.className='gbl';lb.textContent=task.name;bar.appendChild(lb);
+  const rh=document.createElement('div');rh.className='gbh r';bar.appendChild(rh);
+  setupDrag(bar,task,proj,sd,lh,rh);return bar;
+}
+
+function setupDrag(bar,task,proj,sd,lh,rh){
+  let dt=null,sx=0,os,oe;
+  const dn=(e,t)=>{e.preventDefault();e.stopPropagation();dt=t;sx=e.clientX;os=pd(task.startDate);oe=pd(task.endDate);bar.classList.add('dragging');document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);};
+  bar.addEventListener('mousedown',e=>{if(e.target!==lh&&e.target!==rh)dn(e,'move');});
+  lh.addEventListener('mousedown',e=>dn(e,'left'));rh.addEventListener('mousedown',e=>dn(e,'right'));
+  const to={passive:true};
+  bar.addEventListener('touchstart',e=>{if(e.target===lh||e.target===rh)return;sx=e.touches[0].clientX;os=pd(task.startDate);oe=pd(task.endDate);dt='move';bar.classList.add('dragging');},to);
+  lh.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;os=pd(task.startDate);oe=pd(task.endDate);dt='left';bar.classList.add('dragging');},to);
+  rh.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;os=pd(task.startDate);oe=pd(task.endDate);dt='right';bar.classList.add('dragging');},to);
+  document.addEventListener('touchmove',e=>{if(dt&&bar.classList.contains('dragging'))ap(e.touches[0].clientX);},to);
+  document.addEventListener('touchend',()=>{if(!dt)return;bar.classList.remove('dragging');dt=null;renderG(proj);});
+  const mv=e=>ap(e.clientX);
+  const ap=cx=>{
+    const dl=Math.round((cx-sx)/S.cw);if(dl===0)return;
+    let ns=new Date(os),ne=new Date(oe);
+    if(dt==='move'){ns.setDate(ns.getDate()+dl);ne.setDate(ne.getDate()+dl);}
+    else if(dt==='left'){ns.setDate(ns.getDate()+dl);if(ns>=ne)ns=new Date(ne);}
+    else{ne.setDate(ne.getDate()+dl);if(ne<=ns)ne=new Date(ns);}
+    task.startDate=fd(ns);task.endDate=fd(ne);
+    bar.style.left=(db(sd,ns)*S.cw)+'px';bar.style.width=Math.max(4,(db(ns,ne)+1)*S.cw-2)+'px';
+    const lr=document.querySelector(`.grow[data-tid="${task.id}"]`);
+    if(lr){const ins=lr.querySelectorAll('.di');if(ins[0])ins[0].value=task.startDate;if(ins[1])ins[1].value=task.endDate;}
+  };
+  const up=()=>{bar.classList.remove('dragging');document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);dt=null;renderG(proj);};
+}
+
+function syncSc(){
+  const lb=document.getElementById('gbody'),rr=document.getElementById('gright');
+  lb.onscroll=()=>rr.scrollTop=lb.scrollTop;rr.onscroll=()=>lb.scrollTop=rr.scrollTop;
+}
+
+/* ---- TASKS ---- */
+function togT(id,val){
+  const proj=cp();const t=proj.tasks.find(t=>t.id===id);if(t)t.completed=val;
+  updProg(proj);
+  const row=document.querySelector(`.grow[data-tid="${id}"]`);if(row)row.className='grow gcols'+(val?' done':'');
+  const bar=document.querySelector(`.gcrow[data-tid="${id}"] .gbar`);if(bar)bar.classList.toggle('done-bar',val);
+}
+function updTD(id,f,v){const proj=cp();const t=proj.tasks.find(t=>t.id===id);if(t){t[f]=v;renderG(proj);}}
+function editTN(cell,id){
+  const span=document.getElementById('tn-'+id);if(!span)return;const cur=span.textContent;
+  const inp=document.createElement('input');inp.className='tni';inp.value=cur;cell.replaceChild(inp,span);inp.focus();inp.select();
+  const save=()=>{const proj=cp();const t=proj.tasks.find(t=>t.id===id);if(t)t.name=inp.value||t.name;renderG(proj);};
+  inp.onblur=save;inp.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape'){inp.value=cur;save();}};
+}
+function editST(cell,id){
+  const proj=cp();const t=proj.tasks.find(t=>t.id===id);if(!t)return;const cur=t.subTask||'';
+  const inp=document.createElement('input');inp.className='sti';inp.value=cur;inp.placeholder='サブタスク';cell.innerHTML='';cell.appendChild(inp);inp.focus();inp.select();
+  const save=()=>{t.subTask=inp.value;renderG(proj);};inp.onblur=save;inp.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape'){t.subTask=cur;renderG(proj);}};
+}
+function delT(id){const proj=cp();proj.tasks=proj.tasks.filter(t=>t.id!==id);render();}
+function renderATDrop(proj){
+  const sel=document.getElementById('nta');sel.innerHTML=proj.members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  const today=new Date();document.getElementById('ntsd').value=fd(today);const e=new Date(today);e.setDate(e.getDate()+7);document.getElementById('nted').value=fd(e);
+}
+function addT(){
+  const proj=cp();const name=document.getElementById('ntn').value.trim();if(!name)return;
+  proj.tasks.push({id:uid(),name,subTask:document.getElementById('nts').value.trim(),memberId:document.getElementById('nta').value,startDate:document.getElementById('ntsd').value,endDate:document.getElementById('nted').value,completed:false});
+  document.getElementById('ntn').value='';document.getElementById('nts').value='';render();toast('工程を追加しました');
+}
+
+/* ---- MEMBERS ---- */
+function renderMasters(proj){renderMembers(proj);renderRoles(proj);}
+function renderMembers(proj){
+  document.getElementById('memberList').innerHTML=proj.members.map(m=>{const r=gr(proj,m.roleId);return`<div class="mitem"><div class="cdot" style="background:${m.color}"></div><span style="font-size:11.5px;font-weight:500;flex:1">${m.name}</span><span class="rb">${r?.name||'—'}</span><button class="btn btn-m" style="font-size:9.5px;padding:2px 6px;height:21px" onclick="openMM('${m.id}')">編集</button><button class="btn btn-ds" onclick="delMem('${m.id}')">×</button></div>`;}).join('');
+}
+function delMem(id){const proj=cp();proj.members=proj.members.filter(m=>m.id!==id);render();}
+function openMM(eid=null){
+  eMid=eid;const proj=cp();const rs=document.getElementById('mRole');rs.innerHTML=proj.roles.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');
+  if(eid){const m=gm(proj,eid);document.getElementById('mmT').textContent='担当者を編集';document.getElementById('mName').value=m.name;document.getElementById('mColor').value=m.color;rs.value=m.roleId||proj.roles[0]?.id;}
+  else{document.getElementById('mmT').textContent='担当者を追加';document.getElementById('mName').value='';document.getElementById('mColor').value='#A09080';}
+  document.getElementById('mmModal').classList.add('open');
+}
+function closeMM(){document.getElementById('mmModal').classList.remove('open');eMid=null;}
+function saveMember(){
+  const proj=cp();const name=document.getElementById('mName').value.trim();const rid=document.getElementById('mRole').value;const col=document.getElementById('mColor').value;if(!name)return;
+  if(eMid){const m=gm(proj,eMid);m.name=name;m.roleId=rid;m.color=col;}else proj.members.push({id:uid(),name,roleId:rid,color:col});
+  closeMM();render();
+}
+
+/* ---- ROLES ---- */
+function renderRoles(proj){document.getElementById('roleChips').innerHTML=proj.roles.map(r=>`<div class="rchip"><div class="cdot" style="background:${r.color}"></div><span>${r.name}</span><span class="rcrm" onclick="delRole('${r.id}')">×</span></div>`).join('');}
+function openRM(){document.getElementById('rName').value='';document.getElementById('rColor').value='#A09080';document.getElementById('rmModal').classList.add('open');}
+function saveRole(){const proj=cp();const n=document.getElementById('rName').value.trim();const c=document.getElementById('rColor').value;if(!n)return;proj.roles.push({id:uid(),name:n,color:c});document.getElementById('rmModal').classList.remove('open');render();}
+function delRole(id){const proj=cp();proj.roles=proj.roles.filter(r=>r.id!==id);render();}
+
+/* ---- MTG ---- */
+function renderMtgs(proj){
+  const list=document.getElementById('mtgl');
+  const mins=(proj.minutes||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  if(!mins.length){list.innerHTML='<div class="es">まだ議事録がありません。「＋ 新規MTG追加」から記録してください。</div>';return;}
+  list.innerHTML=mins.map(m=>`
+    <div class="mtgi" id="mi-${m.id}">
+      <div class="mtgh" onclick="togMtg('${m.id}')">
+        <span class="mtgd">${m.date.replace(/-/g,'/')}</span>
+        <span class="mtgt">${m.title||'（タイトルなし）'}</span>
+        ${m.participants?`<span class="mtgp">${m.participants}</span>`:''}
+        <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
+          <button class="btn btn-m" style="font-size:9.5px;padding:2px 6px;height:20px" onclick="editMtg('${m.id}',event)">編集</button>
+          <button class="btn btn-ds" onclick="delMtg('${m.id}',event)">削除</button>
+          <span class="mtgic ${m.open?'open':''}">▼</span>
+        </div>
+      </div>
+      <div class="mtgb ${m.open?'open':''}">
+        ${m.body?`<div style="margin-bottom:11px"><div class="mst">議事録</div><div class="mct">${esc(m.body)}</div></div>`:''}
+        ${m.decision?`<div style="margin-bottom:11px"><div class="mst">決定事項</div><div class="mct">${esc(m.decision)}</div></div>`:''}
+        ${m.todo?`<div style="margin-bottom:11px"><div class="mst">ToDo / ネクストアクション</div>${m.todo.split('\n').filter(l=>l.trim()).map(l=>`<div class="mti">${esc(l)}${m.deadline?`<span class="mtidl">（期限：${m.deadline.replace(/-/g,'/')}）</span>`:''}</div>`).join('')}</div>`:''}
+        ${m.assignee?`<div style="font-size:10.5px;color:var(--muted)">担当：${esc(m.assignee)}</div>`:''}
+      </div>
+    </div>`).join('');
+}
+
+function togMtg(id){const proj=cp();const m=proj.minutes.find(m=>m.id===id);if(!m)return;m.open=!m.open;renderMtgs(proj);}
+
+function openMtgEd(eid=null){
+  eMtgId=eid;
+  if(eid){
+    const proj=cp();const m=proj.minutes.find(m=>m.id===eid);if(!m)return;
+    document.getElementById('mtet').textContent='MTGを編集';
+    ['mDate','mTitle','mPart','mBody','mDec','mTodo','mAsn','mDl'].forEach((id,i)=>{
+      const keys=['date','title','participants','body','decision','todo','assignee','deadline'];
+      document.getElementById(id).value=m[keys[i]]||'';
+    });
+  }else{
+    document.getElementById('mtet').textContent='MTGを記録する';
+    document.getElementById('mDate').value=fd(new Date());
+    ['mTitle','mPart','mBody','mDec','mTodo','mAsn','mDl'].forEach(id=>document.getElementById(id).value='');
+  }
+  document.getElementById('mtged').style.display='block';
+  document.getElementById('mtged').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeMtgEd(){document.getElementById('mtged').style.display='none';eMtgId=null;}
+function editMtg(id,e){e.stopPropagation();openMtgEd(id);}
+function delMtg(id,e){
+  e.stopPropagation();if(!confirm('この議事録を削除しますか？'))return;
+  const proj=cp();proj.minutes=proj.minutes.filter(m=>m.id!==id);renderMtgs(proj);
+}
+function saveMtg(){
+  const proj=cp();
+  const data={date:document.getElementById('mDate').value||fd(new Date()),title:document.getElementById('mTitle').value.trim(),participants:document.getElementById('mPart').value.trim(),body:document.getElementById('mBody').value.trim(),decision:document.getElementById('mDec').value.trim(),todo:document.getElementById('mTodo').value.trim(),assignee:document.getElementById('mAsn').value.trim(),deadline:document.getElementById('mDl').value,open:true};
+  if(eMtgId){const idx=proj.minutes.findIndex(m=>m.id===eMtgId);if(idx!==-1)proj.minutes[idx]={...proj.minutes[idx],...data};}
+  else proj.minutes.push({id:uid(),...data});
+  closeMtgEd();renderMtgs(proj);toast('議事録を保存しました');saveSt();
+}
+
+/* ---- CAPTURE ---- */
+const TNAMES={overview:'案件概要',hearing:'ヒアリング',schedule:'スケジュール',minutes:'MTG議事録'};
+async function captureTab(){
+  const ov=document.getElementById('exov');ov.classList.add('open');
+  const panel=document.getElementById('tab-'+activeTab);
+  const hdr=document.getElementById('appHeader');
+  hdr.style.visibility='hidden';
+  try{
+    await new Promise(r=>setTimeout(r,200));
+    const canvas=await html2canvas(panel,{scale:2,useCORS:true,backgroundColor:'#F6F4EF',scrollY:-window.scrollY,windowWidth:document.documentElement.scrollWidth});
+    const proj=cp();
+    const a=document.createElement('a');a.href=canvas.toDataURL('image/png');
+    a.download=(proj?.name||'project')+'_'+(TNAMES[activeTab]||activeTab)+'.png';a.click();toast('画像を保存しました');
+  }catch(e){toast('画像の生成に失敗しました');console.error(e);}
+  finally{hdr.style.visibility='';ov.classList.remove('open');}
+}
+</script>
+</body>
+</html>
